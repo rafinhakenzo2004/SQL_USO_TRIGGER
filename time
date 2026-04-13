@@ -1,0 +1,61 @@
+CREATE DATABASE Exercicios
+GO
+
+USE Exercicios
+GO
+
+CREATE TABLE time( 
+	codigo INT NOT NULL,
+	nome VARCHAR(50) NOT NULL
+	PRIMARY KEY (codigo)
+	)
+
+CREATE TABLE jogo(
+	cod_timeA INT NOT NULL,
+	cod_timeB INT NOT NULL,
+	set_timeA INT NOT NULL,
+	set_timeB INT NOT NULL,
+FOREIGN KEY (cod_timeA) REFERENCES  time(codigo),
+FOREIGN KEY (cod_timeB) REFERENCES  time(codigo)
+)
+
+INSERT INTO time(codigo, nome) VALUES 
+	(1, 'time 1'),
+	(2, 'time 2'),
+	(3, 'time 3'),
+	(4, 'time 4')
+
+INSERT INTO jogo(cod_timeA, cod_timeB, set_timeA, set_timeB) VALUES
+	(1, 2, 2, 1),
+	(1, 3, 2, 2),
+	(1, 4, 1, 2)
+	
+GO
+
+CREATE TRIGGER t_tbljogo ON jogo
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	IF EXISTS(
+		SELECT 1 FROM inserted i 
+		WHERE (i.set_timeA < 0 OR i.set_timeB < 0)
+		OR (i.set_timeA > 3 OR i.set_timeB > 3)
+		OR (i.set_timeA + i.set_timeB > 5)
+		OR (i.set_timeA + i.set_timeB < 0)
+	)
+	BEGIN
+		RAISERROR ('A tabela de jogos tem dados incorretos',1, 16)
+		ROLLBACK TRANSACTION
+	END
+END
+
+CREATE FUNCTION fn_tabela()
+	RETURNS TABLE (
+		nome_time VARCHAR(50) NULL,
+		tl_pontos	INT NULL,
+		tl_sets_ganhos INT NULL,
+		tl_sets_perdidos INT NULL,
+		average INT NULL
+AS
+BEGIN
+	
